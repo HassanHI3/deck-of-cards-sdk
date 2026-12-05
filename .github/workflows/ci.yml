@@ -1,13 +1,21 @@
 name: CI
 
 on:
+  # Fast lane: every push to main and every pull request.
   push:
     branches: [main]
   pull_request:
+  # Live lane: the "Run workflow" button in the Actions tab...
+  workflow_dispatch:
+  # ...and once a day at 06:17 UTC.
+  schedule:
+    - cron: "17 6 * * *"
 
 jobs:
   test:
     name: Tests (Python ${{ matrix.python-version }})
+    # Skip on the daily schedule: nothing in the code has changed.
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -29,3 +37,38 @@ jobs:
 
       - name: Run tests
         run: pytest -v
+
+  live-smoke:
+    name: Live smoke run (real API)
+    # Only when triggered by hand or on the schedule, so a slow or broken
+    # public API never blocks a normal push.
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Check the SDK against the live API
+        run: python scripts/sdk_smoke_check.py
+
+      - name: Play a full game
+        run: python main.py --quiet
+
+      - name: Upload the game log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-log
+          path: logs/
+          retention-days: 7
