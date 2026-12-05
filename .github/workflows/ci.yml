@@ -72,3 +72,18 @@ jobs:
           name: game-log
           path: logs/
           retention-days: 7
+
+  docker:
+    name: Build Docker image
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Build the image
+        run: docker build -t deck-of-cards .
+
+      - name: Check the image starts
+        run: docker run --rm deck-of-cards --help
