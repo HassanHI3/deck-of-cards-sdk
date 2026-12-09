@@ -1,9 +1,5 @@
-"""Simple data classes for what the API returns.
-
-The rest of the code works with these objects instead of raw JSON
-dictionaries, so a change in the API's JSON only needs fixing here.
-"""
-
+"""Data models for responses from the Deck of Cards API.
+The rest of the code works with these objects instead of raw JSON"""
 from dataclasses import dataclass, field
 
 
