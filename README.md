@@ -135,18 +135,9 @@ RULES: list[Rule] = [
 ]
 ```
 
-**Example 2: any heart starts a new pile**
+**Example 2: a rule that needs a new action**
 
-```python
-def is_heart(card: Card) -> bool:
-    return card.suit == "HEARTS"
-```
-
-and add `Rule("Heart starts a new pile", when=is_heart, action=Action.START_NEW_PILE)` to `RULES`.
-
-**Example 3: a rule that needs a new action** (for example, "Aces go to their own pile")
-
-1. Add the action to `Action` in `rules.py`, e.g. `ACES_PILE = "ACES_PILE"`.
+1. Add the action to `Action` in `rules.py`
 2. Add the rule to `RULES`.
 3. In `engine.py`, handle the new action in `play()` before the normal discard.
 4. Add a test in `tests/test_engine.py` with a fixed card order.
@@ -159,11 +150,6 @@ After any change, run `pytest` and `python main.py --quiet`.
 - Aces go to their own separate pile
 - Stop the game after the third King
 - Limit the size of a pile, and start a new one when it is full
-- Play with two decks (`deck_count=2`)
-- Draw several cards at a time instead of one
-- Shuffle each pile at the end, or deal the piles back into the deck
-- Output the report as JSON or CSV for other tools
-- Run on a schedule and send the report to a chat channel
 
 ---
 
