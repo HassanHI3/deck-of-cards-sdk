@@ -99,7 +99,8 @@ not block a normal push; the unit tests already check the logic on every push.
 - **Rules are separate from the engine.** The engine asks `rules.decide(card)` what to do with every card.
   Changing the game means changing `rules.py`, not the game loop, and each rule can be tested on its own.
 - **"Face down" is tracked by the game, not the API.** The API has no concept of face up or face down. Each
-  discard is logged with `"face_down": true`, and card faces are only revealed in the final report.
+  discard is logged with `"face_down": true` as a game-log flag. The console shows each move as it happens
+  (including the card); use `--quiet` to hide the live moves and only print the final report.
 - **Top of a pile = the last card added.** I checked this against the live API: it lists pile cards in the
   order they were added, and drawing from a pile takes the last one added.
 - **A King drawn as the very first card stays in pile 1.** A new pile is only started if the current pile
@@ -110,7 +111,9 @@ not block a normal push; the unit tests already check the logic on every push.
   `WARNING`.
 - **The SDK handles the API's quirks in one place.** For example, drawing from an empty deck returns HTTP 200
   with `"success": false`; the SDK turns that into a `NotEnoughCardsError`. Network blips and 429/5xx
-  responses are retried with backoff, and every request has a timeout.
+  responses are retried with backoff, and every request has a timeout. Draws are the exception: the API uses
+  `GET` for draws even though they change the deck, so a retry after a lost response could draw an extra card.
+  Draws are sent once, and a failed draw stops the game with a clear error.
 - **Tests use a fake client.** The engine receives its client from outside (dependency injection), so the
   tests can pass in a fake one with a fixed card order. That makes them predictable, offline and fast.
 - **Structured logs.** JSON lines can be searched with `grep` or `jq`, or shipped to a log platform, and
