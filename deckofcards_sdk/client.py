@@ -40,6 +40,12 @@ class DeckOfCardsClient:
         self.session.mount("https://", HTTPAdapter(max_retries=retry))
         self.session.mount("http://", HTTPAdapter(max_retries=retry))
 
+        # Drawing is never retried. The API uses GET for draws even though
+        # they change the deck: if the server removes a card and then the
+        # response is lost, a retry would draw a second card and the first
+        # would never reach a pile.
+        self.no_retry_session = requests.Session()
+
     # ---- Public methods -------------------------------------------------
 
     def new_shuffled_deck(self, deck_count: int = 1) -> Deck:
@@ -52,7 +58,7 @@ class DeckOfCardsClient:
 
     def draw(self, deck_id: str, count: int = 1) -> DrawResult:
         """Take `count` cards from the top of the deck."""
-        data = self._get(f"/deck/{deck_id}/draw/", {"count": count})
+        data = self._get(f"/deck/{deck_id}/draw/", {"count": count}, retry=False)
         cards = [Card.from_api(c) for c in data["cards"]]
         return DrawResult(cards=cards, remaining=data["remaining"])
 
@@ -75,12 +81,13 @@ class DeckOfCardsClient:
 
     # ---- Internal helper ------------------------------------------------
 
-    def _get(self, path: str, params: dict | None = None) -> dict:
+    def _get(self, path: str, params: dict | None = None, retry: bool = True) -> dict:
         url = f"{self.base_url}{path}"
         logger.debug("GET %s params=%s", url, params)
+        session = self.session if retry else self.no_retry_session
 
         try:
-            response = self.session.get(url, params=params, timeout=self.timeout)
+            response = session.get(url, params=params, timeout=self.timeout)
         except requests.RequestException as exc:
             raise APIError(f"Could not reach the API: {exc}") from exc
 

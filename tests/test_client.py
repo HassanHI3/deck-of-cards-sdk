@@ -27,6 +27,7 @@ def fake_response(status_code: int, body: dict) -> MagicMock:
 def client():
     sdk = DeckOfCardsClient()
     sdk.session = MagicMock()
+    sdk.no_retry_session = sdk.session
     return sdk
 
 
@@ -99,3 +100,23 @@ def test_other_failures_raise_api_error(client):
     client.session.get.return_value = fake_response(500, {"success": False})
     with pytest.raises(APIError):
         client.new_shuffled_deck()
+
+
+def test_draw_is_not_retried():
+    """Draws change the deck, so they must go through the session with no retries."""
+    sdk = DeckOfCardsClient()
+    sdk.session = MagicMock()
+    sdk.no_retry_session = MagicMock()
+    sdk.no_retry_session.get.return_value = fake_response(
+        200,
+        {
+            "success": True,
+            "remaining": 51,
+            "cards": [{"code": "KH", "value": "KING", "suit": "HEARTS"}],
+        },
+    )
+
+    sdk.draw("abc123")
+
+    sdk.no_retry_session.get.assert_called_once()
+    sdk.session.get.assert_not_called()
